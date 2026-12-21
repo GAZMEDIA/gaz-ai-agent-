@@ -4,5 +4,9 @@ android {
  namespace="com.replyassistant";compileSdk=35
  defaultConfig { applicationId="com.replyassistant";minSdk=26;targetSdk=35;versionCode=2;versionName="1.1" }
  compileOptions { sourceCompatibility=JavaVersion.VERSION_17;targetCompatibility=JavaVersion.VERSION_17 }
- kotlinOptions { jvmTarget="17" }
+}
+kotlin {
+ compilerOptions {
+  jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
+ }
 }
