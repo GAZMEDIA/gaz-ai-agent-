@@ -164,9 +164,9 @@ class ChatAssistService : AccessibilityService() {
     // ------------------------------------------------------------------ AI
 
     private fun requestSuggestion(notThis: String?) {
-        val key = Prefs.apiKey(this)
+        val key=Prefs.apiKey(this)
         showPanel()
-        if (key.isBlank()) { setSuggestion("Open Reply Assistant and paste your free Groq key first."); return }
+        if(key.isBlank()&&Prefs.offlineModelPath(this).isNullOrBlank()){setSuggestion("Add your Gemini key in GAZ AI settings or install an offline model.");return}
         setSuggestion("Thinking…")
         currentSuggestion = ""
         val id = ++requestId
@@ -175,9 +175,7 @@ class ChatAssistService : AccessibilityService() {
         thread {
             val result = try {
                 Result.success(
-                    AiClient.suggestReply(url, key, model, app, title, about, transcript, notThis) { newModel ->
-                        Prefs.saveModel(this, newModel)
-                    }
+                    AiClient.suggestReply(url,key,model,app,title,about,transcript,notThis,Prefs.offlineMode(this),Prefs.offlineModelPath(this)){}
                 )
             } catch (e: Exception) {
                 Result.failure(e)

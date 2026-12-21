@@ -133,10 +133,22 @@ class GazKeyboardService : InputMethodService() {
         aiRow.addView(actionButton("↻ Shorter") { generate("shorter") }, LinearLayout.LayoutParams(0, -1, 1f))
     }
 
-    private fun renderMode() {\n        if (!::status.isInitialized) return\n        status.text = if (aiMode) "AI assistant mode — choose a tool above, then insert your result" else "Typing mode — use the keyboard normally; AI tools are above"\n        aiRow.visibility = if (aiMode) View.VISIBLE else View.VISIBLE\n    }\n\n    private fun startVoiceInput() {\n        if (isPassword(currentInputEditorInfo)) return\n        val intent = android.content.Intent(this, VoiceInputActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)\n        startActivity(intent)\n    }\n\n    private fun generate(mode: String) {
+    private fun renderMode() {
+        if (!::status.isInitialized) return
+        status.text = if (aiMode) "AI assistant mode — choose a tool above, then insert your result" else "Typing mode — use the keyboard normally; AI tools are above"
+        aiRow.visibility = if (aiMode) View.VISIBLE else View.GONE
+    }
+
+    private fun startVoiceInput() {
+        if (isPassword(currentInputEditorInfo)) return
+        val intent = android.content.Intent(this, VoiceInputActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        startActivity(intent)
+    }
+
+    private fun generate(mode: String) {
         if (busy) return
         val key = Prefs.apiKey(this)
-        if (key.isBlank()) {
+        if (key.isBlank() && Prefs.offlineModelPath(this).isNullOrBlank()) {
             status.text = "Add your AI provider key in GAZ AI settings."
             Toast.makeText(this, "Set up your AI key in GAZ AI first", Toast.LENGTH_LONG).show()
             return
@@ -162,10 +174,7 @@ class GazKeyboardService : InputMethodService() {
         thread {
             val result = try {
                 val content = if (mode == "reply") transcript else prompt
-                val reply = AiClient.suggestReply(
-                    Prefs.apiUrl(this), key, Prefs.model(this), app, title, about,
-                    content, null
-                ) { Prefs.saveModel(this, it) }
+                val reply = AiClient.suggestReply(Prefs.apiUrl(this),key,Prefs.model(this),app,title,about,content,null,Prefs.offlineMode(this),Prefs.offlineModelPath(this)){}
                 Result.success(reply)
             } catch (e: Exception) { Result.failure<String>(e) }
             main.post {
@@ -206,7 +215,15 @@ class GazKeyboardService : InputMethodService() {
         setOnClickListener { click() }
     }
 
-    companion object {\n        @Volatile private var activeKeyboard: GazKeyboardService? = null\n        fun insertVoiceText(text: String) { activeKeyboard?.currentInputConnection?.commitText(text, 1) }\n    }\n\n    override fun onWindowShown() { super.onWindowShown(); activeKeyboard = this }\n    override fun onWindowHidden() { if (activeKeyboard === this) activeKeyboard = null; super.onWindowHidden() }\n\n    private fun rounded(color: Int) = GradientDrawable().apply {
+    companion object {
+        @Volatile private var activeKeyboard: GazKeyboardService? = null
+        fun insertVoiceText(text: String) { activeKeyboard?.currentInputConnection?.commitText(text, 1) }
+    }
+
+    override fun onWindowShown() { super.onWindowShown(); activeKeyboard = this }
+    override fun onWindowHidden() { if (activeKeyboard === this) activeKeyboard = null; super.onWindowHidden() }
+
+    private fun rounded(color: Int) = GradientDrawable().apply {
         setColor(color); cornerRadius = 8f
     }
 }
