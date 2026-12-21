@@ -1,5 +1,7 @@
 <resources>
-    <string name="app_name">Reply Assistant</string>
-    <string name="service_name">Reply Assistant</string>
-    <string name="service_description">Reads the chat you have open in WhatsApp, Messenger, Facebook, Instagram, Telegram, Tinder, Badoo and similar apps, and suggests a reply. Nothing is sent unless you tap Send.</string>
+    <string name="app_name">GAZ AI</string>
+    <string name="service_name">GAZ AI Chat Assistant</string>
+    <string name="service_description">With your permission, reads visible text in supported messaging chats to prepare suggested replies. Text is sent to your configured AI provider only when generating a reply.</string>
+    <string name="keyboard_name">GAZ AI Keyboard</string>
+    <string name="keyboard_subtype_english">English (US)</string>
 </resources>

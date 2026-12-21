@@ -92,6 +92,7 @@ class ChatAssistService : AccessibilityService() {
         currentApp = appName(pkg)
         currentTitle = title
         currentTranscript = recent.joinToString("\n") { (if (it.me) "Me: " else "Them: ") + it.text }
+        RecentChatStore.save(this, currentApp, currentTitle, currentTranscript)
         requestSuggestion(null)
     }
 
