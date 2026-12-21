@@ -18,7 +18,7 @@ object AiClient {
   }
   val prompt="Conversation:\n" + transcript + (if(notThis!=null)"\n\nGive a different reply from this one: \"" + notThis + "\"" else "")
   val engine=Engine(EngineConfig(modelPath=modelPath,backend=Backend.CPU(),cacheDir=cacheDir))
-  try { engine.initialize(); return engine.createConversation(ConversationConfig(systemInstruction=Contents.of(system))).use { it.sendMessage(prompt).text.trim() }.also { if(it.isBlank())throw IllegalStateException("Offline model returned an empty reply.") } }
+  try { engine.initialize(); return engine.createConversation(ConversationConfig(systemInstruction=Contents.of(system))).use { it.sendMessage(prompt).toString().trim() }.also { if(it.isBlank())throw IllegalStateException("Offline model returned an empty reply.") } }
   finally { engine.close() }
  }
 }
