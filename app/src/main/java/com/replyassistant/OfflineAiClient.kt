@@ -10,7 +10,7 @@ object OfflineAiClient{
   val engine=Engine(EngineConfig(modelPath=modelPath,backend=Backend.CPU()))
   try{
    engine.initialize()
-   engine.createConversation(ConversationConfig(systemInstruction=Contents.of(system))).use{conversation->conversation.sendMessage(prompt).text.trim()}
+   engine.createConversation(ConversationConfig(systemInstruction=Contents.of(system))).use{conversation->conversation.sendMessage(prompt).toString().trim()}
   }finally{engine.close()}
  }
 }
