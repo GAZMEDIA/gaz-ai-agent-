@@ -27,7 +27,7 @@ object AiClient {
  }
  private fun gemini(baseUrl:String,apiKey:String,model:String,system:String,prompt:String):String {
   if(apiKey.isBlank()) throw IllegalStateException("Add your Gemini API key in GAZ AI settings.")
-  val endpoint="\${baseUrl.trimEnd('/')}/\${URLEncoder.encode(model,"UTF-8")}:generateContent"
+  val endpoint=baseUrl.trimEnd('/') + "/" + URLEncoder.encode(model,"UTF-8") + ":generateContent"
   val body=JSONObject()
    .put("systemInstruction",JSONObject().put("parts",JSONArray().put(JSONObject().put("text",system))))
    .put("contents",JSONArray().put(JSONObject().put("role","user").put("parts",JSONArray().put(JSONObject().put("text",prompt)))))
@@ -42,7 +42,7 @@ object AiClient {
    val response=(if(code in 200..299)conn.inputStream else conn.errorStream)?.bufferedReader()?.use{it.readText()}.orEmpty()
    if(code==429) throw IllegalStateException("Gemini free-tier limit reached. Wait a little and try again.")
    if(code==401||code==403) throw IllegalStateException("Gemini API key rejected. Check your key in GAZ AI settings.")
-   if(code !in 200..299) throw IllegalStateException("Gemini error $code: \${response.take(180)}")
+   if(code !in 200..299) throw IllegalStateException("Gemini error " + code + ": " + response.take(180))
    val parts=JSONObject(response).optJSONArray("candidates")?.optJSONObject(0)?.optJSONObject("content")?.optJSONArray("parts")
     ?:throw IllegalStateException("Gemini returned no reply.")
    val answer=(0 until parts.length()).mapNotNull{parts.optJSONObject(it)?.optString("text")}.joinToString("").trim()

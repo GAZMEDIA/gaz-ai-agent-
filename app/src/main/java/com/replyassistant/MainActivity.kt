@@ -34,11 +34,11 @@ class MainActivity:Activity(){
   col.addView(heading("Gemini model"))
   model=EditText(this).apply{setText(Prefs.model(this@MainActivity));textSize=14f};col.addView(model)
   col.addView(heading("Your reply style (optional)"))
-  about=EditText(this).apply{hint="E.g. natural Nigerian English, warm and playful, not robotic; use emojis naturally.";minLines=3;setText(Prefs.aboutMe(this@MainActivity)};col.addView(about)
+  about=EditText(this).apply{hint="E.g. natural Nigerian English, warm and playful, not robotic; use emojis naturally.";minLines=3;setText(Prefs.aboutMe(this@MainActivity))};col.addView(about)
   col.addView(heading("Offline AI model"))
   col.addView(TextView(this).apply{text="Offline replies run on your phone using LiteRT-LM. Download a compatible .litertlm model separately, then select it below. Model files may be hundreds of MB or larger.";textSize=12f;setTextColor(Color.DKGRAY)})
   col.addView(Button(this).apply{text="Choose downloaded .litertlm model";setOnClickListener{val pick=Intent(Intent.ACTION_OPEN_DOCUMENT).apply{addCategory(Intent.CATEGORY_OPENABLE);type="*/*"};startActivityForResult(pick,REQUEST_MODEL)}})
-  col.addView(TextView(this).apply{text=Prefs.offlineModelPath(this@MainActivity)?.let{"Offline model installed: \${File(it).name}"}?:"No offline model selected yet.";textSize=12f;setTextColor(Color.DKGRAY)})
+  col.addView(TextView(this).apply{text=Prefs.offlineModelPath(this@MainActivity)?.let{"Offline model installed: " + File(it).name}?:"No offline model selected yet.";textSize=12f;setTextColor(Color.DKGRAY)})
   offline=CheckBox(this).apply{text="Prefer offline AI when a local model is installed";isChecked=Prefs.offlineMode(this@MainActivity)};col.addView(offline)
   paused=CheckBox(this).apply{text="Pause automatic chat suggestions";isChecked=Prefs.paused(this@MainActivity)};col.addView(paused)
   col.addView(Button(this).apply{text="Save GAZ AI settings";setOnClickListener{
@@ -56,7 +56,7 @@ class MainActivity:Activity(){
     val destination=File(filesDir,"gaz-ai-offline-model.litertlm")
     contentResolver.openInputStream(uri)?.use{input->FileOutputStream(destination).use{output->input.copyTo(output)}}?:throw IllegalStateException("Could not read selected model.")
     Prefs.setOfflineModelPath(this,destination.absolutePath);Toast.makeText(this,"Offline model copied to GAZ AI storage.",Toast.LENGTH_LONG).show();recreate()
-   }catch(e:Exception){Toast.makeText(this,"Model import failed: \${e.message}",Toast.LENGTH_LONG).show()}
+   }catch(e:Exception){Toast.makeText(this,"Model import failed: " + e.message,Toast.LENGTH_LONG).show()}
   }
  }
  private fun refreshStatus(){
