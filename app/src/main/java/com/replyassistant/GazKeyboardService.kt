@@ -29,6 +29,7 @@ class GazKeyboardService : InputMethodService() {
     private lateinit var status: TextView
     private lateinit var aiRow: LinearLayout
     private var shift = false
+    private var aiMode = false
 
     override fun onCreateInputView(): View = buildKeyboard()
 
@@ -67,6 +68,8 @@ class GazKeyboardService : InputMethodService() {
             text = "GAZ AI"; textSize = 17f; typeface = Typeface.DEFAULT_BOLD
             setTextColor(Color.WHITE); setPadding(px(8), px(5), px(10), px(5))
         }, LinearLayout.LayoutParams(0, px(38), 1f))
+        brand.addView(actionButton("AI / ABC") { aiMode = !aiMode; renderMode() }, LinearLayout.LayoutParams(px(76), px(38)))
+        brand.addView(actionButton("🎙") { startVoiceInput() }, LinearLayout.LayoutParams(px(48), px(38)))
         brand.addView(actionButton("⚙") { launchSettings() }, LinearLayout.LayoutParams(px(44), px(38)))
         root.addView(brand)
 
@@ -130,7 +133,7 @@ class GazKeyboardService : InputMethodService() {
         aiRow.addView(actionButton("↻ Shorter") { generate("shorter") }, LinearLayout.LayoutParams(0, -1, 1f))
     }
 
-    private fun generate(mode: String) {
+    private fun renderMode() {\n        if (!::status.isInitialized) return\n        status.text = if (aiMode) "AI assistant mode — choose a tool above, then insert your result" else "Typing mode — use the keyboard normally; AI tools are above"\n        aiRow.visibility = if (aiMode) View.VISIBLE else View.VISIBLE\n    }\n\n    private fun startVoiceInput() {\n        if (isPassword(currentInputEditorInfo)) return\n        val intent = android.content.Intent(this, VoiceInputActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)\n        startActivity(intent)\n    }\n\n    private fun generate(mode: String) {
         if (busy) return
         val key = Prefs.apiKey(this)
         if (key.isBlank()) {
@@ -203,7 +206,7 @@ class GazKeyboardService : InputMethodService() {
         setOnClickListener { click() }
     }
 
-    private fun rounded(color: Int) = GradientDrawable().apply {
+    companion object {\n        @Volatile private var activeKeyboard: GazKeyboardService? = null\n        fun insertVoiceText(text: String) { activeKeyboard?.currentInputConnection?.commitText(text, 1) }\n    }\n\n    override fun onWindowShown() { super.onWindowShown(); activeKeyboard = this }\n    override fun onWindowHidden() { if (activeKeyboard === this) activeKeyboard = null; super.onWindowHidden() }\n\n    private fun rounded(color: Int) = GradientDrawable().apply {
         setColor(color); cornerRadius = 8f
     }
 }
