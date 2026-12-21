@@ -147,48 +147,33 @@ class GazKeyboardService : InputMethodService() {
 
     private fun generate(mode: String) {
         if (busy) return
-        val key = Prefs.apiKey(this)
-        if (key.isBlank() && Prefs.offlineModelPath(this).isNullOrBlank()) {
-            status.text = "Add your AI provider key in GAZ AI settings."
-            Toast.makeText(this, "Set up your AI key in GAZ AI first", Toast.LENGTH_LONG).show()
-            return
-        }
+        val modelPath = Prefs.offlineModelPath(this)
+        if (modelPath.isNullOrBlank() || !java.io.File(modelPath).exists()) { status.text = "Download the offline AI model in GAZ AI settings first."; return }
         val conn = currentInputConnection ?: return
         val draft = conn.getTextBeforeCursor(1200, 0)?.toString().orEmpty()
         val transcript = RecentChatStore.transcript(this)
-        if (mode == "reply" && transcript.isBlank()) {
-            status.text = "Open a supported chat first so GAZ AI can read the visible conversation, or type/paste the context."
-            return
-        }
-        val app = RecentChatStore.app(this)
-        val title = RecentChatStore.title(this)
-        val about = Prefs.aboutMe(this)
+        if (mode == "reply" && transcript.isBlank()) { status.text = "Open a supported chat first so GAZ AI can read the visible conversation."; return }
+        val app = RecentChatStore.app(this); val title = RecentChatStore.title(this); val about = Prefs.aboutMe(this)
         val prompt = when (mode) {
-            "improve" -> "Rewrite this draft naturally, preserving its meaning and facts: $draft"
-            "warm" -> "Write a warm, friendly version of this draft or reply. Preserve facts: ${draft.ifBlank { transcript }}"
-            "shorter" -> "Make this message shorter and natural without losing its meaning: $draft"
+            "improve" -> "Rewrite this draft naturally, preserving its meaning and facts: " + draft
+            "warm" -> "Write a warm, friendly version of this draft or reply. Preserve facts: " + (if (draft.isBlank()) transcript else draft)
+            "shorter" -> "Make this message shorter and natural without losing its meaning: " + draft
             else -> ""
         }
-        busy = true
-        status.text = "GAZ AI is thinking…"
+        busy = true; status.text = "GAZ AI is thinking offline…"
         thread {
             val result = try {
                 val content = if (mode == "reply") transcript else prompt
-                val reply = AiClient.suggestReply(Prefs.apiUrl(this),key,Prefs.model(this),app,title,about,content,null,Prefs.offlineMode(this),Prefs.offlineModelPath(this)){}
-                Result.success(reply)
+                Result.success(AiClient.suggestReply(app,title,about,content,null,modelPath,cacheDir.path))
             } catch (e: Exception) { Result.failure<String>(e) }
             main.post {
                 busy = false
                 result.onSuccess {
-                    suggestion = it
-                    status.text = it
-                    val use = actionButton("Insert reply ✓") {
-                        currentInputConnection?.commitText(suggestion, 1)
-                        status.text = "Inserted. Review before sending."
-                    }
+                    suggestion = it; status.text = it
+                    val use = actionButton("Insert reply ✓") { currentInputConnection?.commitText(suggestion, 1); status.text = "Inserted. Review before sending." }
                     aiRow.addView(use, 0, LinearLayout.LayoutParams(0, -1, 1.3f))
                 }
-                result.onFailure { status.text = "AI error: ${it.message}" }
+                result.onFailure { status.text = "AI error: " + it.message }
             }
         }
     }

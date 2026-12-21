@@ -164,26 +164,19 @@ class ChatAssistService : AccessibilityService() {
     // ------------------------------------------------------------------ AI
 
     private fun requestSuggestion(notThis: String?) {
-        val key=Prefs.apiKey(this)
         showPanel()
-        if(key.isBlank()&&Prefs.offlineModelPath(this).isNullOrBlank()){setSuggestion("Add your Gemini key in GAZ AI settings or install an offline model.");return}
-        setSuggestion("Thinking…")
-        currentSuggestion = ""
+        val modelPath = Prefs.offlineModelPath(this)
+        if (modelPath.isNullOrBlank() || !java.io.File(modelPath).exists()) { setSuggestion("Download the offline AI model in GAZ AI settings first."); return }
+        setSuggestion("Thinking offline…"); currentSuggestion = ""
         val id = ++requestId
-        val url = Prefs.apiUrl(this); val model = Prefs.model(this); val about = Prefs.aboutMe(this)
-        val app = currentApp; val title = currentTitle; val transcript = currentTranscript
+        val about = Prefs.aboutMe(this); val app = currentApp; val title = currentTitle; val transcript = currentTranscript
         thread {
-            val result = try {
-                Result.success(
-                    AiClient.suggestReply(url,key,model,app,title,about,transcript,notThis,Prefs.offlineMode(this),Prefs.offlineModelPath(this)){}
-                )
-            } catch (e: Exception) {
-                Result.failure(e)
-            }
+            val result = try { Result.success(AiClient.suggestReply(app,title,about,transcript,notThis,modelPath,cacheDir.path)) }
+            catch (e: Exception) { Result.failure(e) }
             main.post {
-                if (id != requestId) return@post // a newer request replaced this one
+                if (id != requestId) return@post
                 result.onSuccess { currentSuggestion = it; setSuggestion(it) }
-                result.onFailure { setSuggestion("⚠ ${it.message}") }
+                result.onFailure { setSuggestion("⚠ " + it.message) }
             }
         }
     }
