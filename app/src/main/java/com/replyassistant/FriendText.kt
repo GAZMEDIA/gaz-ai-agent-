@@ -61,6 +61,12 @@ object FriendText {
         return if (t.length > 1 && t.first() in "\"“" && t.last() in "\"”") t.substring(1, t.length - 1).trim() else t
     }
 
+    /** Adds the user's [new] messages to [old] writing samples. Skips one-word, very long and repeated ones. */
+    fun mergeSamples(old: List<String>, new: List<String>, max: Int): List<String> {
+        val good = new.map { it.replace("\n", " ").trim() }.filter { it.length in 6..200 && ' ' in it && !isSecret(it) && "://" !in it }
+        return (old + good.filter { it !in old }).distinct().takeLast(max)
+    }
+
     /** Login codes and passwords must never be stored or shown to an AI. */
     fun isSecret(line: String) =
         (secretWords.containsMatchIn(line) && line.any { it.isDigit() }) ||
