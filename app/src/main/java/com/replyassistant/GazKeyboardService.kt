@@ -148,17 +148,18 @@ class GazKeyboardService : InputMethodService() {
         val conn = currentInputConnection ?: return
         val draft = conn.getTextBeforeCursor(1200, 0)?.toString().orEmpty()
         val about = Prefs.aboutMe(this)
+        val voice = VoiceStore.examples(this, 700)
         val system: String
         val turns: List<Turn>
         if (mode == "reply") {
             val chat = RecentChatStore.latest(this)
             if (chat == null) { status.text = "Open a chat first so GAZ can read it."; return }
-            system = AiClient.replyPrompt(chat.app, chat.title, about)
+            system = AiClient.replyPrompt(chat.app, chat.title, about, voice)
             turns = AiClient.replyTurn(chat.transcript, null)
         } else {
             if (draft.isBlank()) { status.text = "Type your message first, then tap this."; return }
             val how = when (mode) { "warm" -> "Make it warmer and friendlier"; "shorter" -> "Make it shorter"; else -> "Make it clearer and more natural" }
-            system = AiClient.rewritePrompt(about)
+            system = AiClient.rewritePrompt(about, voice)
             turns = listOf(Turn(true, "$how:\n$draft"))
         }
         busy = true; status.text = "GAZ is thinking…"

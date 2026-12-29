@@ -46,10 +46,11 @@ class Talk private constructor(private val c: Context, var chat: ScreenChat?) {
         val open = chat
         // The small model on the phone can't follow the friend rules and write a reply at once.
         val replyOnly = open != null && !online
-        val system = if (replyOnly) AiClient.replyPrompt(open!!.app, open.title, Prefs.aboutMe(c).take(500)) +
+        val system = if (replyOnly) AiClient.replyPrompt(open!!.app, open.title, Prefs.aboutMe(c).take(500), VoiceStore.examples(c, 700)) +
             AiClient.discussReply(open.transcript.takeLast(1800))
         else AiClient.friendPrompt(
             aboutMe = Prefs.aboutMe(c).take(if (online) 1500 else 500),
+            voice = VoiceStore.examples(c, if (online) 2000 else 300),
             facts = MemoryStore.all(c).takeLast(if (online) 40 else 12),
             // The free online plan and the small model both limit how much fits. While replying to one
             // person, other people's chats stay out so they can't slip into the reply.

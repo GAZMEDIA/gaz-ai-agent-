@@ -34,6 +34,11 @@ class FriendTextTest {
         assertNull(FriendText.parseAnswer("Just call her.").reply)
     }
 
+    @Test fun learnsOnlyUsefulSamples() {
+        val s = FriendText.mergeSamples(listOf("how far now"), listOf("ok", "how far now", "my otp is 4821", "I dey come abeg", "see https://x.y z"), 80)
+        assertEquals(listOf("how far now", "I dey come abeg"), s)
+    }
+
     @Test fun cleansReplies() {
         assertEquals("How far?", FriendText.cleanReply("\"How far?\""))
         assertEquals("I dey", FriendText.cleanReply("Me: I dey"))

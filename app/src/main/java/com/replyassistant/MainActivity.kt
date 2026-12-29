@@ -41,13 +41,13 @@ class MainActivity : Activity() {
         add(button("Turn on the GAZ bubble and chat reading") { startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS)) })
         add(button("Turn on GAZ AI keyboard") { startActivity(Intent(Settings.ACTION_INPUT_METHOD_SETTINGS)) })
         val paused = check("Pause GAZ in my chats and hide the bubble", Prefs.paused(this))
-        val remember = check("Remember chats I open for 7 days, so I can talk to GAZ about them", Prefs.rememberChats(this))
-        add(button("Forget all chats now") { RecentChatStore.clear(this); toast("GAZ has forgotten your chats.") })
+        val remember = check("Remember chats I open for 7 days, and learn to write like me from my own messages", Prefs.rememberChats(this))
+        add(button("Forget all chats now") { RecentChatStore.clear(this); VoiceStore.clear(this); toast("GAZ has forgotten your chats and writing style.") })
 
         heading("Smart online AI")
         note(
             "Much better at real conversation, and it can search the web. When this is on, what you tell GAZ, what it remembers " +
-                "about you, your plan, and the chats it reads are sent over the internet to Groq, an AI company, including what " +
+                "about you, your plan, samples of your own messages, and the chats it reads are sent over the internet to Groq, an AI company, including what " +
                 "other people wrote to you. You need your own free key, which has a daily limit.",
         )
         val online = check("Use the smart online AI", Prefs.wantsOnline(this))

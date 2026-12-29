@@ -28,7 +28,7 @@ class ChatAssistService : AccessibilityService() {
     private val prefsChanged = SharedPreferences.OnSharedPreferenceChangeListener { _, _ -> applyPause() }
 
     private data class Line(val me: Boolean, val text: String)
-    private class OpenChat(val chat: ScreenChat, val root: AccessibilityNodeInfo, val input: AccessibilityNodeInfo, val theirTurn: Boolean)
+    private class OpenChat(val chat: ScreenChat, val root: AccessibilityNodeInfo, val input: AccessibilityNodeInfo, val mine: List<String>, val theirTurn: Boolean)
 
     override fun onServiceConnected() {
         gaz = FloatingGaz(this, onOpen = ::talkForScreen, onUse = ::useReply, onCopy = { copy(it) })
@@ -73,7 +73,7 @@ class ChatAssistService : AccessibilityService() {
         if (lines.isEmpty()) return null
         val recent = lines.takeLast(20)
         val transcript = recent.joinToString("\n") { (if (it.me) "Me: " else "Them: ") + it.text }
-        return OpenChat(ScreenChat(pkg, appName(pkg), findTitle(root, dm.heightPixels), transcript), root, input, !recent.last().me)
+        return OpenChat(ScreenChat(pkg, appName(pkg), findTitle(root, dm.heightPixels), transcript), root, input, recent.filter { it.me }.map { it.text }, !recent.last().me)
     }
 
     private fun analyzeScreen() {
@@ -84,6 +84,8 @@ class ChatAssistService : AccessibilityService() {
         if (signature == lastSignature) return
         lastSignature = signature
         RecentChatStore.save(this, chat.app, chat.title, chat.transcript)
+
+        VoiceStore.learn(this, open.mine)
 
         val current = talk
         if (current != null && chat.sameAs(current.chat) && gaz.isOpen && current.userSpoke) {
