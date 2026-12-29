@@ -38,6 +38,8 @@ class FloatingGaz(
         y = service.resources.displayMetrics.heightPixels * 2 / 5
     }
 
+    private var bubbleHome: Pair<Int, Int>? = null // where the bubble was before the window opened
+
     val isOpen get() = window != null
 
     private fun params(w: Int, h: Int) = LayoutParams(
@@ -145,9 +147,22 @@ class FloatingGaz(
         box.elevation = service.px(10).toFloat()
         wm.addView(box, lp)
         window = box
+        // Keep the bubble just under the window, so a second tap tucks it away.
+        bubbleHome = bubbleParams.x to bubbleParams.y
+        moveBubble(service.px(8), lp.y + lp.height + service.px(8))
     }
 
-    fun closeWindow() { window?.let { wm.removeView(it) }; window = null }
+    private fun moveBubble(x: Int, y: Int) {
+        bubbleParams.x = x; bubbleParams.y = y
+        bubble?.let { wm.updateViewLayout(it, bubbleParams) }
+    }
+
+    fun closeWindow() {
+        window?.let { wm.removeView(it) } ?: return
+        window = null
+        bubbleHome?.let { (x, y) -> moveBubble(x, y) }
+        bubbleHome = null
+    }
 
     fun hideAll() { closeWindow(); bubble?.let { wm.removeView(it) }; bubble = null }
 }

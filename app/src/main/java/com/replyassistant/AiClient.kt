@@ -47,7 +47,7 @@ object AiClient {
 
     /** A much shorter version for the small model on the phone, which copies examples and ignores long rules. */
     fun smallFriendPrompt(aboutMe: String, facts: List<String>, chats: String, plan: String, now: Date = Date()) = buildString {
-        append("You are GAZ, the user's close friend, chatting by text. Be warm, honest and natural. ")
+        append("You are GAZ. Your best friend, the user, is texting you about their own life. You are there for them, so talk about them and not about yourself. Be warm, honest and natural. ")
         append("Reply to what they just said in 1 to 3 short sentences, in their language. Listen first. Give simple, practical advice when they want it. ")
         append("You can't search the internet, so say when you don't know. If they might hurt themselves, urge them to call someone they trust or emergency help now.")
         append("\nIt is " + SimpleDateFormat("EEEE d MMMM yyyy, HH:mm", Locale.US).format(now) + ".")

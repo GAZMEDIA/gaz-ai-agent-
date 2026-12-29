@@ -30,13 +30,18 @@ adb shell am start -a android.intent.action.SENDTO -d sms:5551234; sleep 6; shot
 adb shell settings put secure enabled_accessibility_services $P/$P.ChatAssistService
 adb shell settings put secure accessibility_enabled 1; sleep 5; shot bubble
 adb emu sms send 5551234 "Everyone will be there, please say yes"; 
-for i in 1 2 3 4 5 6; do sleep 15; shot wait; done
-adb shell input tap 1010 1010; sleep 3; shot window; sleep 40; shot window-later
-adb shell input tap 400 1010; sleep 4; shot typing
-adb shell input text "too%sformal,%smake%sit%sfunny"; sleep 1; shot typed
-adb shell input tap 900 1010; sleep 60; shot feedback
+sleep 60; shot ready
+adb shell input tap 1010 1075; sleep 3; shot window
+adb shell input tap 400 1135; sleep 4; shot typing
+adb shell input text "this%sis%snot%sit,%smake%sit%sshorter%sand%sfunny"; sleep 1; shot typed
+adb shell input tap 900 1135; sleep 45; shot feedback
+adb shell input tap 150 996; sleep 5; shot sent
+sleep 20; shot after
+adb shell input tap 1010 1075; sleep 3; shot reopen
+adb shell input keyevent HOME; sleep 2; shot homescreen
+adb shell run-as $P cat shared_prefs/gaz_ai_voice.xml
 adb shell run-as $P cat shared_prefs/gaz_ai_recent_chat.xml
-adb logcat -d | grep -E "AndroidRuntime|FATAL|replyassistant|litert" | tail -80 > shots/log.txt
+adb logcat -d | grep -E "FATAL|AndroidRuntime: (at|java|Caused|Process)|E .replyassistant" | tail -40 > shots/log.txt
 echo LOGCAT_BEGIN; cut -c1-300 shots/log.txt; echo LOGCAT_END
 pip install -q pillow; python3 - <<'P'
 import glob,io,base64
