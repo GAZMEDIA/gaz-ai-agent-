@@ -8,16 +8,22 @@ object VoiceStore {
     private const val MAX = 80
     private fun sp(c: Context) = c.getSharedPreferences("gaz_ai_voice", Context.MODE_PRIVATE)
 
-    private fun all(c: Context): List<String> {
-        val json = JSONArray(sp(c).getString("lines", "[]"))
+    private fun all(c: Context, key: String = "lines"): List<String> {
+        val json = JSONArray(sp(c).getString(key, "[]"))
         return (0 until json.length()).map { json.getString(it) }
     }
 
     fun learn(c: Context, mine: List<String>) {
         if (!Prefs.rememberChats(c)) return
         val old = all(c)
-        val new = FriendText.mergeSamples(old, mine, MAX)
+        val new = FriendText.mergeSamples(old, mine - all(c, "by_gaz").toSet(), MAX)
         if (new != old) sp(c).edit().putString("lines", JSONArray(new).toString()).apply()
+    }
+
+    /** Remembers a message GAZ wrote, so it doesn't learn the user's style from itself. */
+    fun wroteByGaz(c: Context, text: String) {
+        val json = JSONArray((all(c, "by_gaz") + text.trim()).distinct().takeLast(MAX))
+        sp(c).edit().putString("by_gaz", json.toString()).apply()
     }
 
     /** The newest examples that fit, one per line. */

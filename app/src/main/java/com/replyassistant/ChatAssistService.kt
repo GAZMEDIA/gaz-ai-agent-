@@ -163,7 +163,7 @@ class ChatAssistService : AccessibilityService() {
         return button(n) || button(n.parent)
     }
 
-    private val timeRegex = Regex("""^\d{1,2}[:.]\d{2}(\s?[aApP]\.?[mM]\.?)?$""")
+    private val timeRegex = Regex("""^\d{1,2}[:.]\d{2}([\s\u202f]?[aApP]\.?[mM]\.?)?(\s*•.*)?$""")
     private val noiseWords = setOf(
         "today", "yesterday", "seen", "delivered", "read", "sent", "online", "typing…", "typing...",
         "send", "message", "type a message", "edited", "you", "new messages", "unread messages",
@@ -202,6 +202,7 @@ class ChatAssistService : AccessibilityService() {
         if (!open.input.performAction(AccessibilityNodeInfo.ACTION_SET_TEXT, args)) {
             copy(text, quiet = true); toast("Couldn't fill in the message box, so I copied the message instead."); return
         }
+        VoiceStore.wroteByGaz(this, text)
         gaz.closeWindow()
         if (!send) return
         main.postDelayed({

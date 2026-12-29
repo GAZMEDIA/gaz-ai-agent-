@@ -6,7 +6,7 @@ taptext(){ adb shell uiautomator dump /sdcard/u.xml >/dev/null; adb pull -q /sdc
  python3 - "$1" <<'P'
 import re,sys,subprocess,xml.etree.ElementTree as E
 for n in E.parse('u.xml').iter('node'):
-    if sys.argv[1].lower() in n.get('text','').lower():
+    if sys.argv[1].lower() in n.get('text','').lower() and (sys.argv[1]!='Send' or n.get('text')=='Send'):
         a,b,c,d=map(int,re.findall(r'\d+',n.get('bounds'))); subprocess.run(['adb','shell','input','tap',str((a+c)//2),str((b+d)//2)]); print('tapped',n.get('text')); break
 else: print('NOT FOUND',sys.argv[1])
 P
@@ -41,6 +41,16 @@ adb shell input tap 1010 1075; sleep 3; shot reopen
 adb shell input keyevent HOME; sleep 2; shot homescreen
 adb shell run-as $P cat shared_prefs/gaz_ai_voice.xml
 adb shell run-as $P cat shared_prefs/gaz_ai_recent_chat.xml
+adb root; sleep 5; adb wait-for-device
+adb shell pm grant $P android.permission.POST_NOTIFICATIONS
+adb shell am force-stop $P; at=$(( ($(date +%s)+60)*1000 ))
+echo "<map><string name=\"items\">[{&quot;at&quot;:$at,&quot;title&quot;:&quot;Call the supplier&quot;}]</string></map>" > plan.xml
+echo '<map><boolean name="online" value="true"/><string name="api_key">gsk_bad</string></map>' > set.xml
+for f in plan:gaz_ai_plan set:gaz_ai_settings; do adb push ${f%%:*}.xml /data/local/tmp/x.xml; adb shell chmod 666 /data/local/tmp/x.xml; adb shell "run-as $P cp /data/local/tmp/x.xml shared_prefs/${f##*:}.xml"; done
+adb shell am start -W -n $P/.PlanActivity; sleep 3; shot plan
+adb shell am broadcast -n $P/.PlanReceiver; adb shell dumpsys alarm | grep -A4 "$P" | head -8
+adb shell am start -W -n $P/.FriendActivity; sleep 2; adb shell input tap 400 2253; sleep 2; adb shell input text "how%sfar"; sleep 1; taptext Send; sleep 10; shot online-error
+adb shell input keyevent HOME; sleep 150; adb shell cmd statusbar expand-notifications; sleep 2; shot reminder
 adb logcat -d | grep -E "FATAL|AndroidRuntime: (at|java|Caused|Process)|E .replyassistant" | tail -40 > shots/log.txt
 echo LOGCAT_BEGIN; cut -c1-300 shots/log.txt; echo LOGCAT_END
 pip install -q pillow; python3 - <<'P'
