@@ -4,8 +4,6 @@ import android.inputmethodservice.InputMethodService
 import android.graphics.Color
 import android.graphics.Typeface
 import android.graphics.drawable.GradientDrawable
-import android.os.Handler
-import android.os.Looper
 import android.text.InputType
 import android.view.Gravity
 import android.view.View
@@ -16,15 +14,14 @@ import android.widget.LinearLayout
 import android.widget.ScrollView
 import android.widget.TextView
 import android.widget.Toast
-import kotlin.concurrent.thread
 
 /**
  * GAZ AI system keyboard. AI suggestions are inserted into the active field;
  * the keyboard never sends a message on the user's behalf.
  */
 class GazKeyboardService : InputMethodService() {
-    private val main = Handler(Looper.getMainLooper())
-    private var suggestion = ""
+    @Volatile private var fieldId = 0 // changes with each text box and request; also read by the AI worker
+    private var useButton: Button? = null
     private var busy = false
     private lateinit var status: TextView
     private lateinit var aiRow: LinearLayout
@@ -35,7 +32,7 @@ class GazKeyboardService : InputMethodService() {
 
     override fun onStartInput(attribute: EditorInfo?, restarting: Boolean) {
         super.onStartInput(attribute, restarting)
-        suggestion = ""
+        fieldId++
         busy = false
     }
 
@@ -121,7 +118,7 @@ class GazKeyboardService : InputMethodService() {
 
     private fun refreshAiAvailability(info: EditorInfo?) {
         if (!::status.isInitialized || !::aiRow.isInitialized) return
-        aiRow.removeAllViews()
+        aiRow.removeAllViews(); useButton = null
         if (isPassword(info)) {
             status.text = "AI features are disabled in password fields."
             return
@@ -147,41 +144,55 @@ class GazKeyboardService : InputMethodService() {
 
     private fun generate(mode: String) {
         if (busy) return
-        val modelPath = Prefs.offlineModelPath(this)
-        if (modelPath.isNullOrBlank() || !java.io.File(modelPath).exists()) { status.text = "Download the offline AI model in GAZ AI settings first."; return }
+        Brain.notReady(this)?.let { status.text = it; return }
         val conn = currentInputConnection ?: return
         val draft = conn.getTextBeforeCursor(1200, 0)?.toString().orEmpty()
-        val transcript = RecentChatStore.transcript(this)
-        if (mode == "reply" && transcript.isBlank()) { status.text = "Open a supported chat first so GAZ AI can read the visible conversation."; return }
-        val app = RecentChatStore.app(this); val title = RecentChatStore.title(this); val about = Prefs.aboutMe(this)
-        val prompt = when (mode) {
-            "improve" -> "Rewrite this draft naturally, preserving its meaning and facts: " + draft
-            "warm" -> "Write a warm, friendly version of this draft or reply. Preserve facts: " + (if (draft.isBlank()) transcript else draft)
-            "shorter" -> "Make this message shorter and natural without losing its meaning: " + draft
-            else -> ""
+        val about = Prefs.aboutMe(this)
+        val system: String
+        val turns: List<Turn>
+        if (mode == "reply") {
+            val chat = RecentChatStore.latest(this)
+            if (chat == null) { status.text = "Open a chat first so GAZ can read it."; return }
+            system = AiClient.replyPrompt(chat.app, chat.title, about)
+            turns = AiClient.replyTurn(chat.transcript, null)
+        } else {
+            if (draft.isBlank()) { status.text = "Type your message first, then tap this."; return }
+            val how = when (mode) { "warm" -> "Make it warmer and friendlier"; "shorter" -> "Make it shorter"; else -> "Make it clearer and more natural" }
+            system = AiClient.rewritePrompt(about)
+            turns = listOf(Turn(true, "$how:\n$draft"))
         }
-        busy = true; status.text = "GAZ AI is thinking offline…"
-        thread {
-            val result = try {
-                val content = if (mode == "reply") transcript else prompt
-                Result.success(AiClient.suggestReply(app,title,about,content,null,modelPath,cacheDir.path))
-            } catch (e: Exception) { Result.failure<String>(e) }
-            main.post {
-                busy = false
-                result.onSuccess {
-                    suggestion = it; status.text = it
-                    val use = actionButton("Insert reply ✓") { currentInputConnection?.commitText(suggestion, 1); status.text = "Inserted. Review before sending." }
-                    aiRow.addView(use, 0, LinearLayout.LayoutParams(0, -1, 1.3f))
-                }
-                result.onFailure { status.text = "AI error: " + it.message }
+        busy = true; status.text = "GAZ is thinking…"
+        val field = ++fieldId
+        Brain.ask(this, system, turns, stillWanted = { field == fieldId }) { result ->
+            if (field != fieldId) return@ask // the user moved to another text box
+            busy = false
+            result.onSuccess {
+                val text = FriendText.cleanReply(it)
+                status.text = text
+                useButton?.let { old -> aiRow.removeView(old) }
+                useButton = actionButton(if (mode == "reply") "Insert reply ✓" else "Use this ✓") { use(text, if (mode == "reply") "" else draft) }
+                aiRow.addView(useButton, 0, LinearLayout.LayoutParams(0, -1, 1.3f))
             }
+            result.onFailure { status.text = it.message }
         }
     }
 
+    /** Puts [text] in the message box, in place of [draft] if that is still there. */
+    private fun use(text: String, draft: String) {
+        val conn = currentInputConnection ?: return
+        if (draft.isNotEmpty() && conn.getTextBeforeCursor(draft.length, 0)?.toString() != draft) {
+            status.text = "Your message changed. Tap the button again."; return
+        }
+        conn.beginBatchEdit()
+        conn.deleteSurroundingText(draft.length, 0)
+        conn.commitText(text, 1)
+        conn.endBatchEdit()
+        useButton?.let { aiRow.removeView(it) }; useButton = null
+        status.text = "Done. Check it before you send."
+    }
+
     private fun launchSettings() {
-        val intent = packageManager.getLaunchIntentForPackage(packageName) ?: return
-        intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
-        startActivity(intent)
+        startActivity(android.content.Intent(this, MainActivity::class.java).addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK))
     }
 
     private fun actionButton(label: String, click: () -> Unit) = Button(this).apply {
