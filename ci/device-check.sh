@@ -31,7 +31,19 @@ adb shell settings put secure enabled_accessibility_services $P/$P.ChatAssistSer
 adb shell settings put secure accessibility_enabled 1; sleep 5; shot bubble
 adb emu sms send 5551234 "Everyone will be there, please say yes"; 
 for i in 1 2 3 4 5 6; do sleep 15; shot wait; done
-adb shell input tap 1010 1010; sleep 3; shot window
+adb shell input tap 1010 1010; sleep 3; shot window; sleep 40; shot window-later
+adb shell input tap 400 1010; sleep 4; shot typing
+adb shell input text "too%sformal,%smake%sit%sfunny"; sleep 1; shot typed
+adb shell input tap 900 1010; sleep 60; shot feedback
 adb shell run-as $P cat shared_prefs/gaz_ai_recent_chat.xml
 adb logcat -d | grep -E "AndroidRuntime|FATAL|replyassistant|litert" | tail -80 > shots/log.txt
+echo LOGCAT_BEGIN; cut -c1-300 shots/log.txt; echo LOGCAT_END
+pip install -q pillow; python3 - <<'P'
+import glob,io,base64
+from PIL import Image
+for f in sorted(glob.glob('shots/*.png')):
+    b=io.BytesIO(); Image.open(f).convert('RGB').resize((432,960)).save(b,'JPEG',quality=60)
+    d=base64.b64encode(b.getvalue()).decode()
+    for i in range(0,len(d),4000): print('SHOT',f[6:],d[i:i+4000])
+P
 exit 0

@@ -147,7 +147,7 @@ class ChatAssistService : AccessibilityService() {
     ) {
         if (node == null || !node.isVisibleToUser) return
         val text = node.text?.toString()?.trim()
-        if (!text.isNullOrEmpty() && !node.isEditable && node.childCount == 0) {
+        if (!text.isNullOrEmpty() && !node.isEditable && node.childCount == 0 && !isButton(node)) {
             val r = Rect(); node.getBoundsInScreen(r)
             if (r.top >= top && r.bottom <= bottom && !isNoise(text) && !FriendText.isSecret(text)) {
                 // Bubbles on the right are the user's own messages.
@@ -158,16 +158,22 @@ class ChatAssistService : AccessibilityService() {
         for (i in 0 until node.childCount) collectMessages(node.getChild(i), screenW, top, bottom, out)
     }
 
+    private fun isButton(n: AccessibilityNodeInfo): Boolean {
+        fun button(x: AccessibilityNodeInfo?) = x?.className?.toString()?.endsWith("Button") == true
+        return button(n) || button(n.parent)
+    }
+
     private val timeRegex = Regex("""^\d{1,2}[:.]\d{2}(\s?[aApP]\.?[mM]\.?)?$""")
     private val noiseWords = setOf(
         "today", "yesterday", "seen", "delivered", "read", "sent", "online", "typing…", "typing...",
         "send", "message", "type a message", "edited", "you", "new messages", "unread messages",
+        "report spam", "add contact", "block", "touch & hold to react", "not now", "saving this number will add a new contact",
     )
 
     private fun isNoise(t: String): Boolean {
         val l = t.lowercase()
         return t.length < 2 || timeRegex.matches(t) || l in noiseWords ||
-            l.startsWith("last seen") || l.matches(Regex("""^\d+ unread messages?$"""))
+            l.startsWith("last seen") || l.startsWith("texting with ") || l.matches(Regex("""^save [+\d\s()-]+\?$""")) || l.matches(Regex("""^\d+ unread messages?$"""))
     }
 
     private fun appName(pkg: String) = when {

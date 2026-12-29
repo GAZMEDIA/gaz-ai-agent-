@@ -15,7 +15,7 @@ data class Answer(val text: String, val plans: List<PlanItem>, val facts: List<S
 
 /** Text handling with no Android dependencies, so it can be unit tested. */
 object FriendText {
-    private val planLine = Regex("""^[\s*\-•]*PLAN:\s*(\d{4}-\d{2}-\d{2})[ T](\d{1,2}:\d{2})\s*\|\s*(.+?)[\s*]*$""")
+    private val planLine = Regex("""^[\s*\-•]*PLAN:\s*(\d{4}-\d{2}-\d{2})[ T](\d{1,2}:\d{2})\s*\|\s*(.+?)[\s*]*$""", RegexOption.IGNORE_CASE)
     private val factLine = Regex("""^[\s*\-•]*REMEMBER:\s*(.+?)[\s*]*$""")
     private val searchLine = Regex("""^[\s*\-•]*SEARCH:\s*(.+?)[\s*]*$""")
     private val replyLine = Regex("""^[\s*\-•]*REPLY:[\s*]*(.*)$""")
@@ -44,7 +44,7 @@ object FriendText {
             }
             factLine.matchEntire(line)?.let { m -> if (!isSecret(m.groupValues[1])) facts.add(m.groupValues[1].take(160)) }
             searchLine.matchEntire(line)?.let { m -> if (search == null) search = m.groupValues[1].take(200) }
-            !commandLine.matches(line)
+            !commandLine.matches(line) && !planLine.matches(line)
         }
         return Answer(kept.joinToString("\n").trim(), plans.distinct(), facts.distinct().take(3), search, reply.joinToString("\n").let(::cleanReply).ifBlank { null })
     }

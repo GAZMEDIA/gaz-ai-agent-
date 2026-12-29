@@ -48,19 +48,19 @@ class Talk private constructor(private val c: Context, var chat: ScreenChat?) {
         val replyOnly = open != null && !online
         val system = if (replyOnly) AiClient.replyPrompt(open!!.app, open.title, Prefs.aboutMe(c).take(500), VoiceStore.examples(c, 700)) +
             AiClient.discussReply(open.transcript.takeLast(1800))
+        else if (!online) AiClient.smallFriendPrompt(
+            Prefs.aboutMe(c).take(500), MemoryStore.all(c).takeLast(12),
+            RecentChatStore.forFriend(c, last.text, 1, 1000), PlanStore.text(c).take(400),
+        )
         else AiClient.friendPrompt(
-            aboutMe = Prefs.aboutMe(c).take(if (online) 1500 else 500),
-            voice = VoiceStore.examples(c, if (online) 2000 else 300),
-            facts = MemoryStore.all(c).takeLast(if (online) 40 else 12),
-            // The free online plan and the small model both limit how much fits. While replying to one
-            // person, other people's chats stay out so they can't slip into the reply.
-            chats = when {
-                open != null -> ""
-                online -> RecentChatStore.forFriend(c, last.text, 6, 5000)
-                else -> RecentChatStore.forFriend(c, last.text, 2, 1400)
-            },
-            plan = PlanStore.text(c).take(if (online) 1500 else 400),
-            canSearch = online,
+            aboutMe = Prefs.aboutMe(c).take(1500),
+            voice = VoiceStore.examples(c, 2000),
+            facts = MemoryStore.all(c).takeLast(40),
+            // The free online plan limits how much fits. While replying to one person, other
+            // people's chats stay out so they can't slip into the reply.
+            chats = if (open != null) "" else RecentChatStore.forFriend(c, last.text, 6, 5000),
+            plan = PlanStore.text(c).take(1500),
+            canSearch = true,
             open = open?.copy(transcript = open.transcript.takeLast(4000)),
         )
         val forModel = all.map {
