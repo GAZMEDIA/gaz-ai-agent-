@@ -42,6 +42,8 @@ class FriendTextTest {
     @Test fun cleansReplies() {
         assertEquals("How far?", FriendText.cleanReply("\"How far?\""))
         assertEquals("I dey", FriendText.cleanReply("Me: I dey"))
+        assertEquals("I'm going! What time?", FriendText.cleanReply("Okay... let's go.\nme: I'm going! What time?"))
+        assertEquals("", FriendText.cleanReply(""))
         assertEquals("\"yes\" she said", FriendText.cleanReply("\"yes\" she said"))
     }
 

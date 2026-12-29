@@ -32,10 +32,10 @@ adb shell settings put secure accessibility_enabled 1; sleep 5; shot bubble
 adb emu sms send 5551234 "Everyone will be there, please say yes"; 
 sleep 60; shot ready
 adb shell input tap 1010 1075; sleep 3; shot window
-adb shell input tap 400 1135; sleep 4; shot typing
+adb shell input tap 400 1082; sleep 4; shot typing
 adb shell input text "this%sis%snot%sit,%smake%sit%sshorter%sand%sfunny"; sleep 1; shot typed
-adb shell input tap 900 1135; sleep 45; shot feedback
-adb shell input tap 150 996; sleep 5; shot sent
+adb shell input tap 900 1082; sleep 45; shot feedback
+adb shell input tap 150 943; sleep 5; shot sent
 sleep 20; shot after
 adb shell input tap 1010 1075; sleep 3; shot reopen
 adb shell input keyevent HOME; sleep 2; shot homescreen

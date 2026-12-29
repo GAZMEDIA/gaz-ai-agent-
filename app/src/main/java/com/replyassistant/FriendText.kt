@@ -22,6 +22,7 @@ object FriendText {
     private val commandLine = Regex("""^[\s*\-•]*(PLAN|REMEMBER|SEARCH|REPLY):.*$""")
     private val citation = Regex("""【[^】]*】""")
     private val thinking = Regex("""<think>.*?(</think>|$)""", setOf(RegexOption.DOT_MATCHES_ALL, RegexOption.IGNORE_CASE))
+    private val meLabel = Regex("""(?im)^\s*me:\s*""")
     private val secretWords = Regex("""\b(otp|passcode|password|pin|cvv|(verification|security|confirmation|login|one[- ]time) (code|password))\b""", RegexOption.IGNORE_CASE)
     private val codeWord = Regex("""\bcode\b""", RegexOption.IGNORE_CASE)
     private val codeDigits = Regex("""\b\d{3}[- ]?\d{3}\b|\b\d{4,8}\b""")
@@ -57,7 +58,8 @@ object FriendText {
 
     /** A reply meant to be sent as is: no labels and no surrounding quotes. */
     fun cleanReply(raw: String): String {
-        val t = stripThinking(raw).removePrefix("Me:").trim()
+        // Small models sometimes chat first and then label the message "Me:".
+        val t = stripThinking(raw).split(meLabel).lastOrNull { it.isNotBlank() }.orEmpty().trim()
         return if (t.length > 1 && t.first() in "\"“" && t.last() in "\"”") t.substring(1, t.length - 1).trim() else t
     }
 
